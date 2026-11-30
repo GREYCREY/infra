@@ -1,6 +1,7 @@
 // Сквозной (интеграционный) тест всего бэкенда: Account + Auth + Transaction,
 // а также PostgreSQL, Redis и Kafka, через которые они взаимодействуют.
 // Запуск: node --test "tests/*.test.mjs"  (стек должен быть поднят docker compose up)
+import { setTimeout as delay } from 'node:timers/promises';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -24,11 +25,11 @@ async function http(method, url, body) {
 // Сага идёт асинхронно через Kafka, поэтому ждём нужное состояние.
 async function waitFor(what, fn, timeoutMs = 30000) {
   const end = Date.now() + timeoutMs;
-  let last;
+
   while (Date.now() < end) {
-    last = await fn();
-    if (last) return last;
-    await new Promise((r) => setTimeout(r, 500));
+    const result = await fn();
+    if (result) return result;
+    await delay(500);
   }
   assert.fail(`timeout: ${what}`);
 }

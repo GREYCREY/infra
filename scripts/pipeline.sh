@@ -1,18 +1,21 @@
 #!/usr/bin/env bash
-# Локальный запуск того же конвейера, что и .github/workflows/integration.yaml:
-#   1) lint + unit-тесты + сборка каждого сервиса;
-#   2) сборка образов и подъём всего бэкенда в Docker Compose;
-#   3) интеграционные тесты через HTTP API всех трёх сервисов;
-#   4) остановка стека.
-# Запуск из папки infra: bash scripts/pipeline.sh
+# Run from infra with Bash. KEEP_UP=1 preserves containers and volumes.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 stage() { printf '\n========== %s ==========\n' "$*"; }
 
-for svc in account auth transaction; do
-  stage "unit: $svc"
-  (cd "../$svc" && npm ci --legacy-peer-deps --no-audit --no-fund && npm run lint && npm test && npm run build)
+check_service() (
+  stage "unit: $1"
+  cd "../$1"
+  npm ci --legacy-peer-deps --no-audit --no-fund
+  npm run lint
+  npm test
+  npm run build
+)
+
+for service in account auth transaction; do
+  check_service "$service"
 done
 
 cleanup() {
